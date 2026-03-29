@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.env
+config.json
+config_sample.json
+processed_emails.json
+pending_replies.json
+results.json
+*.pdf

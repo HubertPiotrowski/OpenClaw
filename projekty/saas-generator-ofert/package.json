@@ -1,0 +1,15 @@
+{
+  "name": "generator-ofert",
+  "version": "1.0.0",
+  "description": "AI-powered proposal generator for Polish businesses",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.0",
+    "pdfkit": "^0.15.0",
+    "marked": "^12.0.0"
+  }
+}
