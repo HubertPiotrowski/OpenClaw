@@ -13,29 +13,25 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 // API: Generate proposal
 app.post('/api/generate', async (req, res) => {
   try {
-    const {
-      companyName, companyNip, companyAddress,
-      clientName, clientAddress,
-      projectName, projectDescription,
-      services, totalPrice, currency,
-      validityDays, paymentTerms
-    } = req.body;
+    const data = {
+      companyName: req.body.companyName,
+      companyNip: req.body.companyNip,
+      companyAddress: req.body.companyAddress,
+      clientName: req.body.clientName,
+      clientAddress: req.body.clientAddress,
+      projectName: req.body.projectName,
+      projectDescription: req.body.projectDescription,
+      totalPrice: req.body.totalPrice || 'Do ustalenia',
+      currency: req.body.currency || 'PLN',
+      validityDays: parseInt(req.body.validityDays) || 14,
+      paymentTerms: req.body.paymentTerms || '50% zaliczka, 50% po zakończeniu'
+    };
 
-    if (!companyName || !clientName || !projectName) {
+    if (!data.companyName || !data.clientName || !data.projectName) {
       return res.status(400).json({ error: 'Wymagane pola: companyName, clientName, projectName' });
     }
 
-    const proposal = await generateProposal({
-      companyName, companyNip, companyAddress,
-      clientName, clientAddress,
-      projectName, projectDescription,
-      services: services || [],
-      totalPrice: totalPrice || 'Do ustalenia',
-      currency: currency || 'PLN',
-      validityDays: validityDays || 14,
-      paymentTerms: paymentTerms || '50% zaliczka, 50% po zakończeniu'
-    });
-
+    const proposal = await generateProposal(data);
     res.json({ success: true, proposal });
   } catch (err) {
     console.error('Generation error:', err);
@@ -47,89 +43,147 @@ app.post('/api/generate', async (req, res) => {
 app.post('/api/generate-pdf', async (req, res) => {
   try {
     const proposal = req.body.proposal || (await generateProposal(req.body));
+    const data = req.body;
 
-    const doc = new PDFDocument({ size: 'A4', margin: 50 });
+    const doc = new PDFDocument({ 
+      size: 'A4', 
+      margin: 0,
+      info: { Title: proposal.title || data.projectName, Author: data.companyName }
+    });
+    
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'attachment; filename="oferta.pdf"');
+    res.setHeader('Content-Disposition', `attachment; filename="oferta-${(data.projectName || 'projekt').toLowerCase().replace(/\s+/g, '-')}.pdf"`);
     doc.pipe(res);
 
-    // Header
-    doc.fontSize(24).font('Helvetica-Bold').text('OFERTA', { align: 'center' });
-    doc.moveDown(0.5);
-    doc.fontSize(10).font('Helvetica').text(`Data: ${new Date().toLocaleDateString('pl-PL')}`, { align: 'center' });
-    doc.moveDown(2);
+    const W = 595.28; // A4 width
+    const H = 841.89; // A4 height
+    const M = 50; // margin
+    const ACCENT = '#6c5ce7';
+    const DARK = '#1a1a2e';
+    const GRAY = '#666666';
+    const LIGHT_BG = '#f8f8ff';
 
-    // Company info
-    doc.fontSize(12).font('Helvetica-Bold').text('OD:');
-    doc.font('Helvetica').text(proposal.from || req.body.companyName);
-    if (req.body.companyNip) doc.text(`NIP: ${req.body.companyNip}`);
-    if (req.body.companyAddress) doc.text(req.body.companyAddress);
-    doc.moveDown();
+    // === HEADER BAR ===
+    doc.rect(0, 0, W, 80).fill(ACCENT);
+    doc.fontSize(28).font('Helvetica-Bold').fill('#ffffff').text('OFERTA', M, 28);
+    doc.fontSize(10).font('Helvetica').fill('#ffffffcc');
+    const dateStr = new Date().toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+    doc.text(`${dateStr}`, M, 58);
+    
+    const validDate = new Date(Date.now() + (data.validityDays || 14) * 86400000);
+    const validStr = validDate.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+    doc.text(`Ważna do: ${validStr}`, W - M - 150, 58, { width: 150, align: 'right' });
 
-    // Client info
-    doc.font('Helvetica-Bold').text('DLA:');
-    doc.font('Helvetica').text(proposal.to || req.body.clientName);
-    if (req.body.clientAddress) doc.text(req.body.clientAddress);
-    doc.moveDown(2);
+    let y = 105;
 
-    // Project title
-    doc.fontSize(16).font('Helvetica-Bold').text(proposal.title || req.body.projectName, { align: 'left' });
-    doc.moveDown();
+    // === PARTIES ===
+    doc.fontSize(7).font('Helvetica-Bold').fill(ACCENT).text('OD', M, y);
+    doc.fontSize(11).font('Helvetica-Bold').fill(DARK).text(proposal.from || data.companyName, M, y + 12);
+    if (data.companyNip) doc.fontSize(9).font('Helvetica').fill(GRAY).text(`NIP: ${data.companyNip}`, M, y + 27);
+    if (data.companyAddress) doc.fontSize(9).font('Helvetica').fill(GRAY).text(data.companyAddress, M, y + 39);
 
-    // Description
-    doc.fontSize(11).font('Helvetica').text(proposal.description || '', { lineGap: 4 });
-    doc.moveDown();
+    const midX = W / 2 + 20;
+    doc.fontSize(7).font('Helvetica-Bold').fill(ACCENT).text('DLA', midX, y);
+    doc.fontSize(11).font('Helvetica-Bold').fill(DARK).text(proposal.to || data.clientName, midX, y + 12);
+    if (data.clientAddress) doc.fontSize(9).font('Helvetica').fill(GRAY).text(data.clientAddress, midX, y + 27);
 
-    // Scope
-    if (proposal.scope) {
-      doc.fontSize(13).font('Helvetica-Bold').text('ZAKRES PRAC:');
-      doc.moveDown(0.5);
-      doc.fontSize(10).font('Helvetica');
-      if (Array.isArray(proposal.scope)) {
-        proposal.scope.forEach((item, i) => {
-          doc.text(`${i + 1}. ${item}`, { lineGap: 3 });
-        });
-      } else {
-        doc.text(proposal.scope);
-      }
-      doc.moveDown();
+    y += 75;
+
+    // === DIVIDER ===
+    doc.moveTo(M, y).lineTo(W - M, y).lineWidth(1).stroke('#e0e0e0');
+    y += 20;
+
+    // === TITLE & DESCRIPTION ===
+    doc.fontSize(18).font('Helvetica-Bold').fill(DARK).text(proposal.title || data.projectName, M, y, { width: W - 2 * M });
+    y = doc.y + 12;
+    
+    if (proposal.description) {
+      doc.fontSize(10).font('Helvetica').fill(GRAY).text(proposal.description, M, y, { width: W - 2 * M, lineGap: 3 });
+      y = doc.y + 20;
     }
 
-    // Services table
-    if (req.body.services && req.body.services.length > 0) {
-      doc.fontSize(13).font('Helvetica-Bold').text('SZCZEGÓŁOWA WYCENA:');
-      doc.moveDown(0.5);
-      doc.fontSize(10).font('Helvetica');
-      req.body.services.forEach((s, i) => {
-        doc.text(`${i + 1}. ${s.name} — ${s.price} ${req.body.currency || 'PLN'}`);
+    // === SCOPE ===
+    if (proposal.scope && proposal.scope.length) {
+      // Check if we need a new page
+      if (y > H - 350) { doc.addPage(); y = M; }
+      
+      doc.fontSize(7).font('Helvetica-Bold').fill(ACCENT).text('ZAKRES PRAC', M, y);
+      y += 16;
+      
+      proposal.scope.forEach((item, i) => {
+        if (y > H - 100) { doc.addPage(); y = M; }
+        doc.circle(M + 4, y + 5, 3).fill(ACCENT);
+        doc.fontSize(10).font('Helvetica').fill(DARK).text(item, M + 16, y, { width: W - 2 * M - 16 });
+        y = doc.y + 8;
       });
-      doc.moveDown();
-      doc.font('Helvetica-Bold').text(`RAZEM: ${req.body.totalPrice || 'Do ustalenia'} ${req.body.currency || 'PLN'}`);
-      doc.moveDown();
+      y += 10;
     }
 
-    // Timeline
+    // === TIMELINE ===
     if (proposal.timeline) {
-      doc.fontSize(13).font('Helvetica-Bold').text('HARMONOGRAM:');
-      doc.moveDown(0.5);
-      doc.fontSize(10).font('Helvetica').text(proposal.timeline);
-      doc.moveDown();
+      if (y > H - 200) { doc.addPage(); y = M; }
+      doc.fontSize(7).font('Helvetica-Bold').fill(ACCENT).text('HARMONOGRAM', M, y);
+      y += 16;
+      doc.fontSize(10).font('Helvetica').fill(DARK).text(proposal.timeline, M, y, { width: W - 2 * M, lineGap: 3 });
+      y = doc.y + 16;
     }
 
-    // Terms
-    doc.fontSize(13).font('Helvetica-Bold').text('WARUNKI:');
-    doc.moveDown(0.5);
-    doc.fontSize(10).font('Helvetica');
-    doc.text(`• Oferta ważna ${req.body.validityDays || 14} dni`);
-    doc.text(`• Płatność: ${req.body.paymentTerms || '50% zaliczka, 50% po zakończeniu'}`);
-    if (proposal.terms) {
-      proposal.terms.forEach(t => doc.text(`• ${t}`));
+    // === PRICE BOX ===
+    if (y > H - 180) { doc.addPage(); y = M; }
+    const boxY = y;
+    const boxH = 70;
+    doc.roundedRect(M, boxY, W - 2 * M, boxH, 8).fill(LIGHT_BG);
+    doc.fontSize(7).font('Helvetica-Bold').fill(ACCENT).text('WARTOŚĆ INWESTYCJI', M + 20, boxY + 14);
+    
+    const priceText = data.totalPrice || 'Do ustalenia';
+    const priceSuffix = priceText !== 'Do ustalenia' ? ` ${data.currency || 'PLN'}` : '';
+    doc.fontSize(24).font('Helvetica-Bold').fill(ACCENT).text(priceText + priceSuffix, M + 20, boxY + 28);
+    
+    if (data.paymentTerms) {
+      doc.fontSize(9).font('Helvetica').fill(GRAY).text(data.paymentTerms, M + 20, boxY + 52);
     }
-    doc.moveDown(3);
+    y = boxY + boxH + 16;
 
-    // Signature
-    doc.text('..............................................', { align: 'left' });
-    doc.text('Podpis i pieczątka', { align: 'left' });
+    // === BENEFITS ===
+    if (proposal.benefits && proposal.benefits.length) {
+      if (y > H - 200) { doc.addPage(); y = M; }
+      doc.fontSize(7).font('Helvetica-Bold').fill(ACCENT).text('DLACZEGO WARTO', M, y);
+      y += 16;
+      proposal.benefits.forEach(b => {
+        if (y > H - 80) { doc.addPage(); y = M; }
+        doc.fontSize(10).font('Helvetica').fill(DARK).text(`✓ ${b}`, M, y, { width: W - 2 * M });
+        y = doc.y + 6;
+      });
+      y += 10;
+    }
+
+    // === TERMS ===
+    if (proposal.terms && proposal.terms.length) {
+      if (y > H - 160) { doc.addPage(); y = M; }
+      doc.fontSize(7).font('Helvetica-Bold').fill(ACCENT).text('WARUNKI', M, y);
+      y += 16;
+      proposal.terms.forEach(t => {
+        if (y > H - 80) { doc.addPage(); y = M; }
+        doc.fontSize(9).font('Helvetica').fill(GRAY).text(`• ${t}`, M, y, { width: W - 2 * M });
+        y = doc.y + 5;
+      });
+      y += 16;
+    }
+
+    // === SIGNATURES ===
+    if (y > H - 100) { doc.addPage(); y = M; }
+    const sigY = Math.max(y, H - 100);
+    doc.moveTo(M, sigY).lineTo(W - M, sigY).lineWidth(0.5).stroke('#ccc');
+    
+    const colW = (W - 2 * M - 40) / 2;
+    doc.fontSize(8).font('Helvetica').fill(GRAY).text('Podpis oferującego', M, sigY + 8, { width: colW });
+    doc.text('Podpis i pieczątka klienta', M + colW + 40, sigY + 8, { width: colW });
+
+    // === FOOTER ===
+    doc.fontSize(7).font('Helvetica').fill('#aaa').text(
+      `${data.companyName || ''} • ${dateStr}`,
+      M, H - 30, { width: W - 2 * M, align: 'center' }
+    );
 
     doc.end();
   } catch (err) {

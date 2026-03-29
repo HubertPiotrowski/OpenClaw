@@ -1,57 +1,50 @@
 const https = require('https');
 
-/**
- * Generate a professional proposal using AI
- * Uses OpenAI-compatible API (works with Claude, OpenAI, etc.)
- */
 async function generateProposal(data) {
-  const prompt = `Jesteś ekspertem od pisania profesjonalnych ofert handlowych dla polskich firm. 
-Wygeneruj ofertę w formacie JSON.
+  const prompt = `Jesteś ekspertem od pisania profesjonalnych ofert handlowych dla polskich firm. Wygeneruj ofertę w formacie JSON.
 
-DANE WEJŚCIOWE:
+DANE:
 - Firma: ${data.companyName} ${data.companyNip ? `(NIP: ${data.companyNip})` : ''}
 - Adres: ${data.companyAddress || 'Nie podano'}
 - Klient: ${data.clientName}
 - Adres klienta: ${data.clientAddress || 'Nie podano'}
-- Nazwa projektu: ${data.projectName}
+- Projekt: ${data.projectName}
 - Opis: ${data.projectDescription || 'Brak szczegółowego opisu'}
-- Usługi: ${(data.services || []).map(s => `${s.name} (${s.price} ${data.currency})`).join(', ') || 'Do ustalenia'}
-- Cena całkowita: ${data.totalPrice} ${data.currency}
-- Ważność oferty: ${data.validityDays} dni
-- Warunki płatności: ${data.paymentTerms}
+- Cena: ${data.totalPrice} ${data.currency}
+- Płatność: ${data.paymentTerms}
 
-Zwróć JSON z polami:
+Zwróć JSON:
 {
-  "from": "nazwa firmy z adresem",
-  "to": "nazwa klienta z adresem", 
-  "title": "tytuł oferty",
-  "description": "2-3 zdania opisujące dlaczego warto wybrać tę ofertę",
-  "scope": ["lista elementów zakresu prac"],
-  "timeline": "szacowany czas realizacji",
-  "terms": ["dodatkowe warunki"],
-  "benefits": ["korzyści dla klienta"]
+  "from": "pełna nazwa firmy z adresem",
+  "to": "pełna nazwa klienta z adresem",
+  "title": "chwytliwy tytuł oferty",
+  "description": "2-3 zdania dlaczego warto — korzyści dla klienta, nie cechy",
+  "scope": ["5-7 konkretnych elementów zakresu prac — nie ogólniki, ale konkretne deliverables"],
+  "timeline": "realistyczny harmonogram z fazami i terminami",
+  "terms": ["3-4 konkretne warunki współpracy"],
+  "benefits": ["3-4 unikalne korzyści dla klienta — co zyskuje wybierając nas"]
 }
 
-Pisz profesjonalnie ale przystępnie. Używaj polskich znaków.`;
+WAŻNE:
+- Pisz z perspektywy korzyści klienta (WIIFM - What's In It For Me)
+- Używaj konkretnych liczb i terminów zamiast ogólników
+- Brzmij profesjonalnie ale nie korpo
+- Polskie znaki`;
 
-  // Try to use local AI or fallback to template
   try {
     const result = await callAI(prompt);
     return JSON.parse(result);
   } catch (err) {
-    console.warn('AI call failed, using template:', err.message);
-    return generateFromTemplate(data);
+    console.warn('AI failed, using enhanced template:', err.message);
+    return generateEnhancedTemplate(data);
   }
 }
 
 async function callAI(prompt) {
-  // Use environment variable for API endpoint
   const apiUrl = process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions';
   const apiKey = process.env.AI_API_KEY;
 
-  if (!apiKey) {
-    throw new Error('No AI_API_KEY configured');
-  }
+  if (!apiKey) throw new Error('No AI_API_KEY');
 
   return new Promise((resolve, reject) => {
     const url = new URL(apiUrl);
@@ -78,47 +71,47 @@ async function callAI(prompt) {
         try {
           const parsed = JSON.parse(data);
           const content = parsed.choices?.[0]?.message?.content || '';
-          // Extract JSON from potential markdown code block
           const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, content];
           resolve(jsonMatch[1].trim());
-        } catch (e) {
-          reject(e);
-        }
+        } catch (e) { reject(e); }
       });
     });
-
     req.on('error', reject);
     req.write(postData);
     req.end();
   });
 }
 
-function generateFromTemplate(data) {
-  const services = data.services || [];
-  const scopeItems = (services || []).map(s => s.name);
+function generateEnhancedTemplate(data) {
+  const projectName = data.projectName || 'Projekt';
+  const clientName = data.clientName || 'Klient';
   
   return {
-    from: `${data.companyName}${data.companyAddress ? ', ' + data.companyAddress : ''}`,
-    to: `${data.clientName}${data.clientAddress ? ', ' + data.clientAddress : ''}`,
-    title: data.projectName,
-    description: `Przedstawiamy ofertę na realizację projektu "${data.projectName}" dla ${data.clientName}. ` +
-      `Nasze doświadczenie i podejście gwarantują wysoką jakość realizacji oraz terminowość.`,
-    scope: scopeItems.length > 0 ? scopeItems : [
-      'Analiza wymagań i konsultacja',
-      'Realizacja zgodnie z uzgodnionym zakresem',
-      'Testowanie i wdrożenie',
-      'Wsparcie po-wdrożeniowe'
+    from: data.companyName + (data.companyAddress ? `, ${data.companyAddress}` : ''),
+    to: clientName + (data.clientAddress ? `, ${data.clientAddress}` : ''),
+    title: projectName,
+    description: `Przedstawiamy ofertę realizacji projektu "${projectName}" — rozwiązania dostosowanego do potrzeb ${clientName}. Nasze podejście łączy sprawdzone metodologie z nowoczesnymi technologiami, co gwarantuje terminową realizację i najwyższą jakość.`,
+    scope: [
+      'Analiza wymagań i warsztat kickoff z zespołem',
+      'Projektowanie architektury rozwiązania',
+      'Implementacja kluczowych funkcjonalności',
+      'Testy jednostkowe i integracyjne',
+      'Wdrożenie na środowisko produkcyjne',
+      'Szkolenie zespołu i dokumentacja techniczna',
+      'Wsparcie powdrożeniowe (30 dni)'
     ],
-    timeline: 'Szacowany czas realizacji: 2-4 tygodnie od podpisania umowy',
+    timeline: `Realizacja podzielona na 4 fazy:\n• Faza 1 (tydzień 1-2): Analiza i projekt\n• Faza 2 (tydzień 3-6): Implementacja\n• Faza 3 (tydzień 7-8): Testy i wdrożenie\n• Faza 4 (tydzień 9-10): Optymalizacja i przekazanie`,
     terms: [
-      'Gwarancja na wykonane prace: 12 miesięcy',
-      'Wsparcie techniczne w okresie gwarancyjnym',
-      'Możliwość rozszerzenia zakresu w trakcie realizacji'
+      `Płatność: ${data.paymentTerms || '50% zaliczka, 50% po zakończeniu'}`,
+      'Gwarancja jakości: 12 miesięcy na wykonane prace',
+      'Zmiany zakresu: wyceniane indywidualnie przed realizacją',
+      'Poufność: NDA na życzenie klienta'
     ],
     benefits: [
-      'Profesjonalna realizacja przez doświadczony zespół',
-      'Terminowość i transparentna komunikacja',
-      'Konkurencyjna cena przy zachowaniu najwyższej jakości'
+      'Szybsze osiągnięcie celów biznesowych dzięki automatyzacji',
+      'Redukcja kosztów operacyjnych o 30-50%',
+      'Pełna transparentność — cotygodniowe raporty z postępów',
+      'Elastyczność — dostosowujemy się do zmieniających się potrzeb'
     ]
   };
 }

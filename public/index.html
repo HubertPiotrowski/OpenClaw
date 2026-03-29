@@ -3,271 +3,509 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OfertoBot — Generuj oferty handlowe w 2 minuty</title>
+  <title>OfertoBot — Profesjonalne oferty handlowe w 2 minuty</title>
   <meta name="description" content="AI generuje profesjonalne oferty handlowe dla polskich firm. Wystarczy podać dane, resztę zrobi bot.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface-2: #1a1a24;
+      --border: #2a2a3a;
+      --text: #e8e8f0;
+      --text-dim: #8888a0;
+      --accent: #6c5ce7;
+      --accent-light: #a29bfe;
+      --green: #00b894;
+      --orange: #fdcb6e;
+    }
+    
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
     
-    .hero { 
-      text-align: center; padding: 80px 20px 60px;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
-    }
-    .hero h1 { font-size: 2.5rem; margin-bottom: 16px; }
-    .hero h1 span { color: #f59e0b; }
-    .hero p { font-size: 1.2rem; color: #94a3b8; max-width: 600px; margin: 0 auto 30px; }
-    
-    .badge { 
-      display: inline-block; background: #f59e0b20; color: #f59e0b; 
-      padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 20px;
-      border: 1px solid #f59e0b40;
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
-    
-    /* Pricing */
-    .pricing { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; padding: 60px 0; }
-    .plan {
-      background: #1e293b; border-radius: 16px; padding: 32px; min-width: 280px; max-width: 320px;
-      border: 1px solid #334155; position: relative;
+    /* NAV */
+    nav {
+      position: fixed; top: 0; width: 100%; z-index: 100;
+      background: rgba(10,10,15,0.85); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
     }
-    .plan.popular { border-color: #f59e0b; }
-    .plan.popular::before {
-      content: 'NAJCZĘŚCIEJ WYBIERANY'; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
-      background: #f59e0b; color: #0f172a; padding: 4px 16px; border-radius: 12px; font-size: 0.75rem; font-weight: 700;
+    .nav-inner {
+      max-width: 1100px; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
     }
-    .plan h3 { font-size: 1.3rem; margin-bottom: 8px; }
-    .plan .price { font-size: 2.5rem; font-weight: 700; color: #f59e0b; }
-    .plan .price span { font-size: 1rem; color: #94a3b8; }
-    .plan ul { list-style: none; margin: 20px 0; }
-    .plan ul li { padding: 6px 0; color: #cbd5e1; }
-    .plan ul li::before { content: '✓ '; color: #22c55e; font-weight: bold; }
-    .plan .btn {
-      display: block; width: 100%; padding: 14px; text-align: center;
-      background: #f59e0b; color: #0f172a; border: none; border-radius: 10px;
-      font-size: 1rem; font-weight: 700; cursor: pointer; text-decoration: none;
-      transition: background 0.2s;
-    }
-    .plan .btn:hover { background: #d97706; }
-    .plan.secondary .btn { background: #334155; color: #e2e8f0; }
-    .plan.secondary .btn:hover { background: #475569; }
+    .logo { font-weight: 800; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
+    .logo span { color: var(--accent-light); }
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+    .nav-links a { color: var(--text-dim); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
 
-    /* Features */
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; padding: 60px 0; }
-    .feature {
-      background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid #334155;
+    /* BUTTONS */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 10px; font-weight: 600;
+      font-size: 0.95rem; text-decoration: none; cursor: pointer;
+      border: none; transition: all 0.2s; font-family: inherit;
     }
-    .feature .icon { font-size: 2rem; margin-bottom: 12px; }
-    .feature h3 { margin-bottom: 8px; }
-    .feature p { color: #94a3b8; font-size: 0.95rem; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #5a4bd6; transform: translateY(-1px); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-large { padding: 16px 36px; font-size: 1.05rem; border-radius: 12px; }
 
-    /* CTA */
-    .cta {
-      text-align: center; padding: 60px 20px;
-      background: linear-gradient(135deg, #f59e0b20 0%, transparent 100%);
-      border-radius: 20px; margin: 40px 0;
+    /* HERO */
+    .hero {
+      padding: 160px 24px 100px;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 0%, rgba(108,92,231,0.12) 0%, transparent 60%);
     }
-    .cta h2 { font-size: 2rem; margin-bottom: 16px; }
-    .cta .btn {
-      display: inline-block; padding: 16px 40px; background: #f59e0b; color: #0f172a;
-      border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 700;
-      cursor: pointer; text-decoration: none; transition: background 0.2s;
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(108,92,231,0.15); color: var(--accent-light);
+      padding: 8px 18px; border-radius: 100px; font-size: 0.85rem;
+      font-weight: 500; margin-bottom: 24px; border: 1px solid rgba(108,92,231,0.25);
     }
-    .cta .btn:hover { background: #d97706; }
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.5rem);
+      font-weight: 800; line-height: 1.15;
+      max-width: 700px; margin: 0 auto 20px;
+    }
+    .hero h1 .highlight {
+      background: linear-gradient(135deg, var(--accent-light), var(--green));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: 1.15rem; color: var(--text-dim);
+      max-width: 520px; margin: 0 auto 36px;
+    }
+    .hero-buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .hero-stats {
+      display: flex; gap: 48px; justify-content: center; margin-top: 60px;
+    }
+    .stat { text-align: center; }
+    .stat-num { font-size: 2rem; font-weight: 800; color: var(--accent-light); }
+    .stat-label { font-size: 0.85rem; color: var(--text-dim); margin-top: 4px; }
 
-    /* Demo form */
-    #demo { padding: 60px 0; }
-    #demo h2 { text-align: center; margin-bottom: 30px; font-size: 1.8rem; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    /* SECTIONS */
+    section { padding: 80px 24px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .section-title {
+      text-align: center; margin-bottom: 48px;
+    }
+    .section-title h2 { font-size: 2rem; font-weight: 700; margin-bottom: 12px; }
+    .section-title p { color: var(--text-dim); max-width: 500px; margin: 0 auto; }
+
+    /* FEATURES */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .feature-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; margin-bottom: 16px;
+      background: rgba(108,92,231,0.12);
+    }
+    .feature-card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+    .feature-card p { color: var(--text-dim); font-size: 0.9rem; }
+
+    /* PRICING */
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px; max-width: 960px; margin: 0 auto;
+    }
+    .price-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 32px; position: relative;
+    }
+    .price-card.popular {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(108,92,231,0.08), var(--surface));
+    }
+    .price-card.popular::before {
+      content: 'POPULARNY'; position: absolute; top: -12px; left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent); color: #fff;
+      padding: 4px 16px; border-radius: 100px;
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px;
+    }
+    .price-card h3 { font-size: 1.2rem; margin-bottom: 4px; }
+    .price-card .price { font-size: 2.8rem; font-weight: 800; margin: 16px 0; }
+    .price-card .price span { font-size: 1rem; color: var(--text-dim); font-weight: 400; }
+    .price-card ul { list-style: none; margin: 20px 0 28px; }
+    .price-card li { padding: 8px 0; color: var(--text-dim); font-size: 0.9rem; }
+    .price-card li::before { content: '✓ '; color: var(--green); font-weight: 600; }
+
+    /* DEMO FORM */
+    .demo-section {
+      background: var(--surface);
+      border-radius: 24px; padding: 48px;
+      border: 1px solid var(--border);
+      max-width: 800px; margin: 0 auto;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     .form-group { display: flex; flex-direction: column; }
     .form-group.full { grid-column: 1 / -1; }
-    .form-group label { font-size: 0.9rem; color: #94a3b8; margin-bottom: 6px; }
+    .form-group label {
+      font-size: 0.85rem; color: var(--text-dim);
+      margin-bottom: 6px; font-weight: 500;
+    }
     .form-group input, .form-group textarea, .form-group select {
-      padding: 12px; background: #1e293b; border: 1px solid #334155; border-radius: 8px;
-      color: #e2e8f0; font-size: 1rem; font-family: inherit;
+      padding: 12px 16px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-size: 0.95rem; font-family: inherit;
+      transition: border-color 0.2s;
     }
     .form-group input:focus, .form-group textarea:focus {
-      outline: none; border-color: #f59e0b;
+      outline: none; border-color: var(--accent);
     }
-    textarea { min-height: 100px; resize: vertical; }
-    
+    textarea { min-height: 80px; resize: vertical; }
+
+    /* RESULT */
     #result {
-      margin-top: 24px; padding: 24px; background: #1e293b; border-radius: 12px;
-      border: 1px solid #334155; display: none;
+      margin-top: 32px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: none;
     }
-    #result h3 { color: #22c55e; margin-bottom: 12px; }
-    #result pre { white-space: pre-wrap; color: #cbd5e1; font-size: 0.9rem; }
+    .result-header {
+      padding: 20px 24px; background: rgba(0,184,148,0.08);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .result-header h3 { color: var(--green); font-size: 1rem; }
+    .result-body { padding: 24px; }
+    .proposal-preview {
+      background: #fff; color: #1a1a2e; border-radius: 12px;
+      padding: 40px; max-width: 700px; margin: 0 auto;
+      font-family: 'Inter', sans-serif; line-height: 1.7;
+    }
+    .proposal-preview .doc-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 32px; padding-bottom: 20px; border-bottom: 2px solid #6c5ce7;
+    }
+    .proposal-preview .doc-title { font-size: 1.5rem; font-weight: 700; color: #1a1a2e; }
+    .proposal-preview .doc-date { font-size: 0.85rem; color: #666; }
+    .proposal-preview .parties {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+      margin-bottom: 32px;
+    }
+    .proposal-preview .party-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #6c5ce7; font-weight: 600; margin-bottom: 4px; }
+    .proposal-preview .party-name { font-weight: 600; }
+    .proposal-preview .party-detail { font-size: 0.85rem; color: #666; }
+    .proposal-preview .section { margin-bottom: 24px; }
+    .proposal-preview .section-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #6c5ce7; font-weight: 600; margin-bottom: 8px; }
+    .proposal-preview .scope-list { list-style: none; }
+    .proposal-preview .scope-list li { padding: 6px 0; padding-left: 20px; position: relative; }
+    .proposal-preview .scope-list li::before { content: '→'; position: absolute; left: 0; color: #6c5ce7; }
+    .proposal-preview .total-box {
+      background: #f8f8ff; border: 2px solid #6c5ce7; border-radius: 10px;
+      padding: 16px 20px; text-align: center; margin: 24px 0;
+    }
+    .proposal-preview .total-amount { font-size: 1.8rem; font-weight: 800; color: #6c5ce7; }
+    .proposal-preview .terms-list { font-size: 0.85rem; color: #555; }
+    .proposal-preview .terms-list li { padding: 4px 0; }
+    .proposal-preview .signature-area {
+      margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+    }
+    .proposal-preview .sig-line { border-top: 1px solid #ccc; padding-top: 8px; font-size: 0.8rem; color: #999; margin-top: 40px; }
     
     .loading { display: none; text-align: center; padding: 40px; }
     .loading.active { display: block; }
     .spinner {
-      width: 40px; height: 40px; border: 4px solid #334155;
-      border-top-color: #f59e0b; border-radius: 50%;
-      animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+      width: 36px; height: 36px; border: 3px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.7s linear infinite; margin: 0 auto 12px;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    footer { text-align: center; padding: 40px; color: #64748b; font-size: 0.85rem; }
+    .result-actions { display: flex; gap: 12px; margin-top: 20px; justify-content: center; }
+
+    /* FOOTER */
+    footer {
+      text-align: center; padding: 40px;
+      color: var(--text-dim); font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
 
     @media (max-width: 640px) {
       .hero h1 { font-size: 1.8rem; }
-      .form-grid { grid-template-columns: 1fr; }
-      .pricing { flex-direction: column; align-items: center; }
+      .form-row { grid-template-columns: 1fr; }
+      .hero-stats { flex-direction: column; gap: 24px; }
+      .demo-section { padding: 24px; }
+      .proposal-preview .parties { grid-template-columns: 1fr; gap: 16px; }
+      .proposal-preview .signature-area { grid-template-columns: 1fr; }
+      .proposal-preview { padding: 24px; }
     }
   </style>
 </head>
 <body>
 
-<div class="hero">
-  <div class="badge">🦊 Nowość — AI dla polskich firm</div>
-  <h1>Profesjonalne oferty<br>w <span>2 minuty</span></h1>
-  <p>Podaj dane klienta, AI wygeneruje gotową ofertę handlową z PDF-em. Bez Worda, bez szablonów, bez marnowania czasu.</p>
-  <a href="#demo" class="btn" style="display:inline-block;padding:14px 32px;background:#f59e0b;color:#0f172a;border-radius:10px;text-decoration:none;font-weight:700;">Wypróbuj za darmo ↓</a>
-</div>
-
-<div class="container">
-
-  <div class="features">
-    <div class="feature">
-      <div class="icon">⚡</div>
-      <h3>2 minuty zamiast 2 godzin</h3>
-      <p>AI generuje profesjonalną ofertę w sekundy. Ty tylko sprawdzasz i wysyłasz.</p>
-    </div>
-    <div class="feature">
-      <div class="icon">📄</div>
-      <h3>Gotowy PDF</h3>
-      <p>Oferta od razu w PDF — gotowa do wysłania klientowi. Bez formatowania.</p>
-    </div>
-    <div class="feature">
-      <div class="icon">🇵🇱</div>
-      <h3>Polskie firmy</h3>
-      <p>Zbudowane pod polski rynek. NIP, PLN, polskie warunki — wszystko jak trzeba.</p>
-    </div>
-    <div class="feature">
-      <div class="icon">🎯</div>
-      <h3>Więcej zleceń</h3>
-      <p>Profesjonalne oferty = wyższa konwersja. Klienci wybierają tych, którzy odpowiadają szybko.</p>
+<nav>
+  <div class="nav-inner">
+    <div class="logo">🦊 <span>OfertoBot</span></div>
+    <div class="nav-links">
+      <a href="#features">Jak działa</a>
+      <a href="#pricing">Cennik</a>
+      <a href="#demo" class="btn btn-primary" style="padding:10px 20px;font-size:0.85rem;">Wypróbuj za darmo</a>
     </div>
   </div>
+</nav>
 
-  <div class="pricing">
-    <div class="plan secondary">
-      <h3>Starter</h3>
-      <div class="price">0 zł <span>/ miesiąc</span></div>
-      <ul>
-        <li>3 oferty miesięcznie</li>
-        <li>Podstawowe szablony</li>
-        <li>Eksport PDF</li>
-      </ul>
-      <a href="#demo" class="btn">Zacznij za darmo</a>
-    </div>
-    <div class="plan popular">
-      <h3>Pro</h3>
-      <div class="price">29 zł <span>/ miesiąc</span></div>
-      <ul>
-        <li>Nieograniczone oferty</li>
-        <li>Własne logo i kolory</li>
-        <li>Wszystkie szablony</li>
-        <li>Priorytetowe AI</li>
-        <li>Wsparcie email</li>
-      </ul>
-      <button class="btn" onclick="alert('Integracja płności w trakcie — napisz do nas!')">Wybierz Pro</button>
-    </div>
-    <div class="plan secondary">
-      <h3>Business</h3>
-      <div class="price">79 zł <span>/ miesiąc</span></div>
-      <ul>
-        <li>Wszystko z Pro</li>
-        <li>Wiele firm / kont</li>
-        <li>Integracja CRM</li>
-        <li>API dostęp</li>
-        <li>Dedykowane wsparcie</li>
-      </ul>
-      <button class="btn" onclick="alert('Integracja płności w trakcie — napisz do nas!')">Wybierz Business</button>
-    </div>
+<section class="hero">
+  <div class="hero-badge">✨ Nowość — AI dla polskich firm</div>
+  <h1>Profesjonalne oferty<br>w <span class="highlight">2 minuty</span></h1>
+  <p>Podaj dane klienta. AI wygeneruje gotową ofertę handlową z PDF-em. Bez Worda, bez szablonów.</p>
+  <div class="hero-buttons">
+    <a href="#demo" class="btn btn-primary btn-large">Wypróbuj za darmo →</a>
+    <a href="#features" class="btn btn-secondary btn-large">Jak to działa</a>
   </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">2 min</div><div class="stat-label">zamiast 2 godzin</div></div>
+    <div class="stat"><div class="stat-num">PDF</div><div class="stat-label">gotowy do wysłania</div></div>
+    <div class="stat"><div class="stat-num">🇵🇱</div><div class="stat-label">Polskie firmy</div></div>
+  </div>
+</section>
 
-  <div id="demo">
-    <h2>🧪 Wypróbuj — wygeneruj ofertę teraz</h2>
-    <form id="proposalForm" class="form-grid">
-      <div class="form-group">
-        <label>Nazwa Twojej firmy *</label>
-        <input type="text" name="companyName" required placeholder="np. Kowalski Solutions Sp. z o.o.">
-      </div>
-      <div class="form-group">
-        <label>NIP</label>
-        <input type="text" name="companyNip" placeholder="1234567890">
-      </div>
-      <div class="form-group">
-        <label>Adres firmy</label>
-        <input type="text" name="companyAddress" placeholder="ul. Przykładowa 1, 00-001 Warszawa">
-      </div>
-      <div class="form-group">
-        <label>Nazwa klienta *</label>
-        <input type="text" name="clientName" required placeholder="np. Nowak Sp. z o.o.">
-      </div>
-      <div class="form-group full">
-        <label>Adres klienta</label>
-        <input type="text" name="clientAddress" placeholder="ul. Klientowa 5, 30-001 Kraków">
-      </div>
-      <div class="form-group full">
-        <label>Nazwa projektu *</label>
-        <input type="text" name="projectName" required placeholder="np. Strona internetowa z systemem rezerwacji">
-      </div>
-      <div class="form-group full">
-        <label>Opis projektu</label>
-        <textarea name="projectDescription" placeholder="Krótki opis czego potrzebuje klient..."></textarea>
-      </div>
-      <div class="form-group">
-        <label>Cena całkowita (PLN)</label>
-        <input type="text" name="totalPrice" placeholder="np. 5000">
-      </div>
-      <div class="form-group">
-        <label>Warunki płatności</label>
-        <input type="text" name="paymentTerms" value="50% zaliczka, 50% po zakończeniu" placeholder="50% zaliczka, 50% po zakończeniu">
-      </div>
-      <div class="form-group full" style="text-align:center;margin-top:16px;">
-        <button type="submit" class="btn" style="display:inline-block;padding:16px 48px;background:#f59e0b;color:#0f172a;border:none;border-radius:12px;font-size:1.1rem;font-weight:700;cursor:pointer;">
-          🦊 Generuj ofertę
-        </button>
-      </div>
-    </form>
-
-    <div class="loading" id="loading">
-      <div class="spinner"></div>
-      <p>AI pisze Twoją ofertę...</p>
+<section id="features">
+  <div class="container">
+    <div class="section-title">
+      <h2>Jak to działa?</h2>
+      <p>Trzy kroki do profesjonalnej oferty</p>
     </div>
-
-    <div id="result">
-      <h3>✅ Twoja oferta jest gotowa!</h3>
-      <pre id="resultText"></pre>
-      <div style="margin-top:16px;">
-        <button onclick="downloadPDF()" class="btn" style="display:inline-block;padding:12px 32px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">
-          📥 Pobierz PDF
-        </button>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="icon">📝</div>
+        <h3>1. Wpisz dane</h3>
+        <p>Nazwa firmy, klienta, zakres prac, cena. 30 sekund roboty.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🤖</div>
+        <h3>2. AI generuje</h3>
+        <p>Sztuczna inteligencja pisze profesjonalną ofertę z opisem, zakresem, harmonogramem.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📄</div>
+        <h3>3. Pobierz PDF</h3>
+        <p>Gotowy dokument do wysłania klientowi. Wygląda jak od profesjonalisty.</p>
       </div>
     </div>
   </div>
+</section>
 
-</div>
+<section id="pricing">
+  <div class="container">
+    <div class="section-title">
+      <h2>Prosty cennik</h2>
+      <p>Zacznij za darmo, płać jak potrzebujesz więcej</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <h3>Starter</h3>
+        <div class="price">0 zł <span>/ mies</span></div>
+        <ul>
+          <li>3 oferty miesięcznie</li>
+          <li>Podstawowe szablony</li>
+          <li>Eksport PDF</li>
+        </ul>
+        <a href="#demo" class="btn btn-secondary" style="width:100%;justify-content:center;">Zacznij za darmo</a>
+      </div>
+      <div class="price-card popular">
+        <h3>Pro</h3>
+        <div class="price">29 zł <span>/ mies</span></div>
+        <ul>
+          <li>Nieograniczone oferty</li>
+          <li>Własne logo i kolory</li>
+          <li>Wszystkie szablony</li>
+          <li>Priorytetowe AI</li>
+        </ul>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="alert('Płatności wkrótce — napisz do nas!')">Wybierz Pro</button>
+      </div>
+      <div class="price-card">
+        <h3>Business</h3>
+        <div class="price">79 zł <span>/ mies</span></div>
+        <ul>
+          <li>Wszystko z Pro</li>
+          <li>Wiele firm</li>
+          <li>API dostęp</li>
+          <li>Dedykowane wsparcie</li>
+        </ul>
+        <button class="btn btn-secondary" style="width:100%;justify-content:center;" onclick="alert('Płatności wkrótce — napisz do nas!')">Wybierz Business</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="container">
+    <div class="section-title">
+      <h2>🧪 Wypróbuj za darmo</h2>
+      <p>Wygeneruj ofertę teraz — bez rejestracji</p>
+    </div>
+    <div class="demo-section">
+      <form id="proposalForm" class="form-row">
+        <div class="form-group">
+          <label>Twoja firma *</label>
+          <input type="text" name="companyName" required placeholder="np. Kowalski Solutions">
+        </div>
+        <div class="form-group">
+          <label>NIP</label>
+          <input type="text" name="companyNip" placeholder="1234567890">
+        </div>
+        <div class="form-group full">
+          <label>Adres firmy</label>
+          <input type="text" name="companyAddress" placeholder="ul. Przykładowa 1, 00-001 Warszawa">
+        </div>
+        <div class="form-group">
+          <label>Klient *</label>
+          <input type="text" name="clientName" required placeholder="np. Nowak Sp. z o.o.">
+        </div>
+        <div class="form-group">
+          <label>Adres klienta</label>
+          <input type="text" name="clientAddress" placeholder="ul. Klientowa 5, 30-001 Kraków">
+        </div>
+        <div class="form-group full">
+          <label>Co oferujesz? *</label>
+          <input type="text" name="projectName" required placeholder="np. Strona internetowa z systemem rezerwacji">
+        </div>
+        <div class="form-group full">
+          <label>Szczegóły projektu</label>
+          <textarea name="projectDescription" placeholder="Opisz czego dokładnie potrzebuje klient, jakie ma problemy, co chce osiągnąć..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Cena (PLN)</label>
+          <input type="text" name="totalPrice" placeholder="np. 5000">
+        </div>
+        <div class="form-group">
+          <label>Płatność</label>
+          <select name="paymentTerms">
+            <option>50% zaliczka, 50% po zakończeniu</option>
+            <option>100% po zakończeniu</option>
+            <option>30% zaliczka, 30% w trakcie, 40% po zakończeniu</option>
+            <option>Płatność miesięczna</option>
+          </select>
+        </div>
+        <div class="form-group full" style="text-align:center;margin-top:8px;">
+          <button type="submit" class="btn btn-primary btn-large">🦊 Generuj ofertę</button>
+        </div>
+      </form>
+
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>AI pisze Twoją ofertę...</p>
+      </div>
+
+      <div id="result">
+        <div class="result-header">
+          <span>✅</span>
+          <h3>Twoja oferta jest gotowa!</h3>
+        </div>
+        <div class="result-body">
+          <div id="proposalPreview" class="proposal-preview"></div>
+          <div class="result-actions">
+            <button onclick="downloadPDF()" class="btn btn-primary">📥 Pobierz PDF</button>
+            <button onclick="copyText()" class="btn btn-secondary">📋 Kopiuj tekst</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <footer>
-  <p>OfertoBot 🦊 — AI generuje oferty, Ty zarabiasz.<br>
-  © 2026. Zbudowane w Polsce.</p>
+  <p>🦊 OfertoBot — AI generuje oferty, Ty zarabiasz. © 2026</p>
 </footer>
 
 <script>
 let lastProposal = null;
 let lastFormData = null;
 
+function formatDate(d) {
+  return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function renderProposal(p, data) {
+  const today = formatDate(new Date());
+  const valid = formatDate(new Date(Date.now() + (data.validityDays || 14) * 86400000));
+  const price = data.totalPrice || 'Do ustalenia';
+  const currency = data.currency || 'PLN';
+  
+  let scopeHtml = '';
+  if (p.scope && p.scope.length) {
+    scopeHtml = `<div class="section"><div class="section-title">Zakres prac</div><ul class="scope-list">${p.scope.map(s=>`<li>${s}</li>`).join('')}</ul></div>`;
+  }
+  
+  let benefitsHtml = '';
+  if (p.benefits && p.benefits.length) {
+    benefitsHtml = `<div class="section"><div class="section-title">Dlaczego my?</div><ul class="scope-list">${p.benefits.map(b=>`<li>${b}</li>`).join('')}</ul></div>`;
+  }
+  
+  let termsHtml = '';
+  if (p.terms && p.terms.length) {
+    termsHtml = `<div class="section"><div class="section-title">Warunki</div><ul class="terms-list">${p.terms.map(t=>`<li>• ${t}</li>`).join('')}</ul></div>`;
+  }
+  
+  return `
+    <div class="doc-header">
+      <div>
+        <div class="doc-title">${p.title || data.projectName}</div>
+        <div style="font-size:0.85rem;color:#666;margin-top:4px;">${p.description || ''}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="doc-date">${today}</div>
+        <div class="doc-date">Ważna do: ${valid}</div>
+      </div>
+    </div>
+    <div class="parties">
+      <div>
+        <div class="party-label">Od</div>
+        <div class="party-name">${p.from || data.companyName}</div>
+        ${data.companyNip ? `<div class="party-detail">NIP: ${data.companyNip}</div>` : ''}
+        ${data.companyAddress ? `<div class="party-detail">${data.companyAddress}</div>` : ''}
+      </div>
+      <div>
+        <div class="party-label">Dla</div>
+        <div class="party-name">${p.to || data.clientName}</div>
+        ${data.clientAddress ? `<div class="party-detail">${data.clientAddress}</div>` : ''}
+      </div>
+    </div>
+    ${scopeHtml}
+    ${p.timeline ? `<div class="section"><div class="section-title">Harmonogram</div><p>${p.timeline}</p></div>` : ''}
+    ${benefitsHtml}
+    <div class="total-box">
+      <div style="font-size:0.8rem;color:#666;margin-bottom:4px;">Wartość inwestycji</div>
+      <div class="total-amount">${price} ${price !== 'Do ustalenia' ? currency : ''}</div>
+      <div style="font-size:0.8rem;color:#666;margin-top:4px;">${data.paymentTerms || ''}</div>
+    </div>
+    ${termsHtml}
+    <div class="signature-area">
+      <div><div class="sig-line">Podpis oferującego</div></div>
+      <div><div class="sig-line">Podpis i pieczątka klienta</div></div>
+    </div>
+  `;
+}
+
 document.getElementById('proposalForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const form = e.target;
-  const data = Object.fromEntries(new FormData(form));
+  const data = Object.fromEntries(new FormData(e.target));
   
   document.getElementById('loading').classList.add('active');
   document.getElementById('result').style.display = 'none';
-  document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
 
   try {
     const res = await fetch('/api/generate', {
@@ -280,10 +518,11 @@ document.getElementById('proposalForm').addEventListener('submit', async (e) => 
     if (json.success) {
       lastProposal = json.proposal;
       lastFormData = data;
-      document.getElementById('resultText').textContent = JSON.stringify(json.proposal, null, 2);
+      document.getElementById('proposalPreview').innerHTML = renderProposal(json.proposal, data);
       document.getElementById('result').style.display = 'block';
+      document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else {
-      alert('Błąd: ' + (json.error || 'Nieznany błąd'));
+      alert('Błąd: ' + (json.error || 'Nieznany'));
     }
   } catch (err) {
     alert('Błąd połączenia: ' + err.message);
@@ -304,6 +543,12 @@ async function downloadPDF() {
   const a = document.createElement('a');
   a.href = url; a.download = 'oferta.pdf'; a.click();
   URL.revokeObjectURL(url);
+}
+
+function copyText() {
+  const el = document.getElementById('proposalPreview');
+  navigator.clipboard.writeText(el.innerText);
+  alert('Skopiowano!');
 }
 </script>
 </body>
