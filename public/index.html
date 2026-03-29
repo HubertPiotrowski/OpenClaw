@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OfertoBot — Generuj oferty handlowe w 2 minuty</title>
+  <meta name="description" content="AI generuje profesjonalne oferty handlowe dla polskich firm. Wystarczy podać dane, resztę zrobi bot.">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
+    
+    .hero { 
+      text-align: center; padding: 80px 20px 60px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+    }
+    .hero h1 { font-size: 2.5rem; margin-bottom: 16px; }
+    .hero h1 span { color: #f59e0b; }
+    .hero p { font-size: 1.2rem; color: #94a3b8; max-width: 600px; margin: 0 auto 30px; }
+    
+    .badge { 
+      display: inline-block; background: #f59e0b20; color: #f59e0b; 
+      padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; margin-bottom: 20px;
+      border: 1px solid #f59e0b40;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+    
+    /* Pricing */
+    .pricing { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; padding: 60px 0; }
+    .plan {
+      background: #1e293b; border-radius: 16px; padding: 32px; min-width: 280px; max-width: 320px;
+      border: 1px solid #334155; position: relative;
+    }
+    .plan.popular { border-color: #f59e0b; }
+    .plan.popular::before {
+      content: 'NAJCZĘŚCIEJ WYBIERANY'; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: #f59e0b; color: #0f172a; padding: 4px 16px; border-radius: 12px; font-size: 0.75rem; font-weight: 700;
+    }
+    .plan h3 { font-size: 1.3rem; margin-bottom: 8px; }
+    .plan .price { font-size: 2.5rem; font-weight: 700; color: #f59e0b; }
+    .plan .price span { font-size: 1rem; color: #94a3b8; }
+    .plan ul { list-style: none; margin: 20px 0; }
+    .plan ul li { padding: 6px 0; color: #cbd5e1; }
+    .plan ul li::before { content: '✓ '; color: #22c55e; font-weight: bold; }
+    .plan .btn {
+      display: block; width: 100%; padding: 14px; text-align: center;
+      background: #f59e0b; color: #0f172a; border: none; border-radius: 10px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; text-decoration: none;
+      transition: background 0.2s;
+    }
+    .plan .btn:hover { background: #d97706; }
+    .plan.secondary .btn { background: #334155; color: #e2e8f0; }
+    .plan.secondary .btn:hover { background: #475569; }
+
+    /* Features */
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; padding: 60px 0; }
+    .feature {
+      background: #1e293b; padding: 24px; border-radius: 12px; border: 1px solid #334155;
+    }
+    .feature .icon { font-size: 2rem; margin-bottom: 12px; }
+    .feature h3 { margin-bottom: 8px; }
+    .feature p { color: #94a3b8; font-size: 0.95rem; }
+
+    /* CTA */
+    .cta {
+      text-align: center; padding: 60px 20px;
+      background: linear-gradient(135deg, #f59e0b20 0%, transparent 100%);
+      border-radius: 20px; margin: 40px 0;
+    }
+    .cta h2 { font-size: 2rem; margin-bottom: 16px; }
+    .cta .btn {
+      display: inline-block; padding: 16px 40px; background: #f59e0b; color: #0f172a;
+      border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 700;
+      cursor: pointer; text-decoration: none; transition: background 0.2s;
+    }
+    .cta .btn:hover { background: #d97706; }
+
+    /* Demo form */
+    #demo { padding: 60px 0; }
+    #demo h2 { text-align: center; margin-bottom: 30px; font-size: 1.8rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 0.9rem; color: #94a3b8; margin-bottom: 6px; }
+    .form-group input, .form-group textarea, .form-group select {
+      padding: 12px; background: #1e293b; border: 1px solid #334155; border-radius: 8px;
+      color: #e2e8f0; font-size: 1rem; font-family: inherit;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      outline: none; border-color: #f59e0b;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    
+    #result {
+      margin-top: 24px; padding: 24px; background: #1e293b; border-radius: 12px;
+      border: 1px solid #334155; display: none;
+    }
+    #result h3 { color: #22c55e; margin-bottom: 12px; }
+    #result pre { white-space: pre-wrap; color: #cbd5e1; font-size: 0.9rem; }
+    
+    .loading { display: none; text-align: center; padding: 40px; }
+    .loading.active { display: block; }
+    .spinner {
+      width: 40px; height: 40px; border: 4px solid #334155;
+      border-top-color: #f59e0b; border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer { text-align: center; padding: 40px; color: #64748b; font-size: 0.85rem; }
+
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 1.8rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .pricing { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="badge">🦊 Nowość — AI dla polskich firm</div>
+  <h1>Profesjonalne oferty<br>w <span>2 minuty</span></h1>
+  <p>Podaj dane klienta, AI wygeneruje gotową ofertę handlową z PDF-em. Bez Worda, bez szablonów, bez marnowania czasu.</p>
+  <a href="#demo" class="btn" style="display:inline-block;padding:14px 32px;background:#f59e0b;color:#0f172a;border-radius:10px;text-decoration:none;font-weight:700;">Wypróbuj za darmo ↓</a>
+</div>
+
+<div class="container">
+
+  <div class="features">
+    <div class="feature">
+      <div class="icon">⚡</div>
+      <h3>2 minuty zamiast 2 godzin</h3>
+      <p>AI generuje profesjonalną ofertę w sekundy. Ty tylko sprawdzasz i wysyłasz.</p>
+    </div>
+    <div class="feature">
+      <div class="icon">📄</div>
+      <h3>Gotowy PDF</h3>
+      <p>Oferta od razu w PDF — gotowa do wysłania klientowi. Bez formatowania.</p>
+    </div>
+    <div class="feature">
+      <div class="icon">🇵🇱</div>
+      <h3>Polskie firmy</h3>
+      <p>Zbudowane pod polski rynek. NIP, PLN, polskie warunki — wszystko jak trzeba.</p>
+    </div>
+    <div class="feature">
+      <div class="icon">🎯</div>
+      <h3>Więcej zleceń</h3>
+      <p>Profesjonalne oferty = wyższa konwersja. Klienci wybierają tych, którzy odpowiadają szybko.</p>
+    </div>
+  </div>
+
+  <div class="pricing">
+    <div class="plan secondary">
+      <h3>Starter</h3>
+      <div class="price">0 zł <span>/ miesiąc</span></div>
+      <ul>
+        <li>3 oferty miesięcznie</li>
+        <li>Podstawowe szablony</li>
+        <li>Eksport PDF</li>
+      </ul>
+      <a href="#demo" class="btn">Zacznij za darmo</a>
+    </div>
+    <div class="plan popular">
+      <h3>Pro</h3>
+      <div class="price">29 zł <span>/ miesiąc</span></div>
+      <ul>
+        <li>Nieograniczone oferty</li>
+        <li>Własne logo i kolory</li>
+        <li>Wszystkie szablony</li>
+        <li>Priorytetowe AI</li>
+        <li>Wsparcie email</li>
+      </ul>
+      <button class="btn" onclick="alert('Integracja płności w trakcie — napisz do nas!')">Wybierz Pro</button>
+    </div>
+    <div class="plan secondary">
+      <h3>Business</h3>
+      <div class="price">79 zł <span>/ miesiąc</span></div>
+      <ul>
+        <li>Wszystko z Pro</li>
+        <li>Wiele firm / kont</li>
+        <li>Integracja CRM</li>
+        <li>API dostęp</li>
+        <li>Dedykowane wsparcie</li>
+      </ul>
+      <button class="btn" onclick="alert('Integracja płności w trakcie — napisz do nas!')">Wybierz Business</button>
+    </div>
+  </div>
+
+  <div id="demo">
+    <h2>🧪 Wypróbuj — wygeneruj ofertę teraz</h2>
+    <form id="proposalForm" class="form-grid">
+      <div class="form-group">
+        <label>Nazwa Twojej firmy *</label>
+        <input type="text" name="companyName" required placeholder="np. Kowalski Solutions Sp. z o.o.">
+      </div>
+      <div class="form-group">
+        <label>NIP</label>
+        <input type="text" name="companyNip" placeholder="1234567890">
+      </div>
+      <div class="form-group">
+        <label>Adres firmy</label>
+        <input type="text" name="companyAddress" placeholder="ul. Przykładowa 1, 00-001 Warszawa">
+      </div>
+      <div class="form-group">
+        <label>Nazwa klienta *</label>
+        <input type="text" name="clientName" required placeholder="np. Nowak Sp. z o.o.">
+      </div>
+      <div class="form-group full">
+        <label>Adres klienta</label>
+        <input type="text" name="clientAddress" placeholder="ul. Klientowa 5, 30-001 Kraków">
+      </div>
+      <div class="form-group full">
+        <label>Nazwa projektu *</label>
+        <input type="text" name="projectName" required placeholder="np. Strona internetowa z systemem rezerwacji">
+      </div>
+      <div class="form-group full">
+        <label>Opis projektu</label>
+        <textarea name="projectDescription" placeholder="Krótki opis czego potrzebuje klient..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Cena całkowita (PLN)</label>
+        <input type="text" name="totalPrice" placeholder="np. 5000">
+      </div>
+      <div class="form-group">
+        <label>Warunki płatności</label>
+        <input type="text" name="paymentTerms" value="50% zaliczka, 50% po zakończeniu" placeholder="50% zaliczka, 50% po zakończeniu">
+      </div>
+      <div class="form-group full" style="text-align:center;margin-top:16px;">
+        <button type="submit" class="btn" style="display:inline-block;padding:16px 48px;background:#f59e0b;color:#0f172a;border:none;border-radius:12px;font-size:1.1rem;font-weight:700;cursor:pointer;">
+          🦊 Generuj ofertę
+        </button>
+      </div>
+    </form>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>AI pisze Twoją ofertę...</p>
+    </div>
+
+    <div id="result">
+      <h3>✅ Twoja oferta jest gotowa!</h3>
+      <pre id="resultText"></pre>
+      <div style="margin-top:16px;">
+        <button onclick="downloadPDF()" class="btn" style="display:inline-block;padding:12px 32px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">
+          📥 Pobierz PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>OfertoBot 🦊 — AI generuje oferty, Ty zarabiasz.<br>
+  © 2026. Zbudowane w Polsce.</p>
+</footer>
+
+<script>
+let lastProposal = null;
+let lastFormData = null;
+
+document.getElementById('proposalForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+  
+  document.getElementById('loading').classList.add('active');
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    
+    if (json.success) {
+      lastProposal = json.proposal;
+      lastFormData = data;
+      document.getElementById('resultText').textContent = JSON.stringify(json.proposal, null, 2);
+      document.getElementById('result').style.display = 'block';
+    } else {
+      alert('Błąd: ' + (json.error || 'Nieznany błąd'));
+    }
+  } catch (err) {
+    alert('Błąd połączenia: ' + err.message);
+  } finally {
+    document.getElementById('loading').classList.remove('active');
+  }
+});
+
+async function downloadPDF() {
+  if (!lastProposal) return;
+  const res = await fetch('/api/generate-pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...lastFormData, proposal: lastProposal })
+  });
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'oferta.pdf'; a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
